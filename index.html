@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Bazaar 24 — POS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#f1f3f6;height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:14px;color:#1a1a2e}
+#hdr{background:#1a1c20;border-bottom:2px solid #2979ff;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+#hbrand{font-size:16px;font-weight:800}
+#hbrand span{color:#2979ff}
+#hright{display:flex;gap:8px;align-items:center}
+#hclock{font-size:12px;opacity:.7;margin-right:4px}
+.hbtn{background:rgba(41,121,255,.2);border:1px solid rgba(41,121,255,.4);color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600}
+.hbtn:hover{background:#2979ff}
+#wrap{display:flex;flex:1;overflow:hidden}
+#left{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#toolbar{background:#fff;border-bottom:2px solid #e5e9f0;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex-shrink:0}
+#srch{flex:1;min-width:150px;border:1.5px solid #dde3ee;border-radius:7px;padding:8px 12px;font-size:13px;outline:none}
+#srch:focus{border-color:#2979ff}
+#cats{display:flex;gap:6px;flex-wrap:wrap}
+.catbtn{background:#f1f3f6;border:1.5px solid #dde3ee;color:#6b7280;padding:5px 13px;border-radius:20px;cursor:pointer;font-size:12px;font-weight:600}
+.catbtn:hover,.catbtn.on{background:#2979ff;border-color:#2979ff;color:#fff}
+#products{flex:1;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;align-content:start}
+.pc{background:#fff;border:2px solid #e5e9f0;border-radius:10px;padding:15px;cursor:pointer;transition:.12s all;user-select:none}
+.pc:hover{border-color:#2979ff;box-shadow:0 3px 14px rgba(41,121,255,.15);transform:translateY(-2px)}
+.pc:active{transform:scale(.97)}
+.pc.oos{opacity:.4;pointer-events:none}
+.pc-emoji{font-size:28px;margin-bottom:6px}
+.pc-cat{font-size:10px;text-transform:uppercase;color:#adb5bd;letter-spacing:.6px;margin-bottom:3px;font-weight:700}
+.pc-name{font-size:13px;font-weight:800;margin-bottom:4px;line-height:1.3;color:#1a1a2e}
+.pc-sku{font-size:11px;color:#adb5bd;margin-bottom:5px}
+.pc-price{font-size:18px;font-weight:900;color:#2979ff}
+.pc-stock{font-size:11px;color:#6b7280;margin-top:4px}
+.pc-stock.low{color:#ff9800}
+.pc-stock.out{color:#e02424}
+#right{width:340px;flex-shrink:0;display:flex;flex-direction:column;background:#fff;border-left:2px solid #e5e9f0}
+#cart-hdr{padding:12px 15px;border-bottom:1.5px solid #e5e9f0;display:flex;align-items:center;justify-content:space-between;background:#f8f9fc;flex-shrink:0}
+#ctitle{font-size:12px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.5px}
+#cbadge{background:#2979ff;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:12px;margin-left:6px}
+#clrbtn{background:none;border:none;color:#e02424;cursor:pointer;font-size:12px;padding:5px 9px;border-radius:5px}
+#clrbtn:hover{background:#fff0f0}
+#custarea{padding:9px 13px;border-bottom:1.5px solid #e5e9f0;display:flex;flex-direction:column;gap:7px;flex-shrink:0}
+.cinput{border:1.5px solid #e5e9f0;border-radius:7px;padding:7px 11px;font-size:12px;outline:none;width:100%}
+.cinput:focus{border-color:#2979ff}
+#cartbody{flex:1;overflow-y:auto;padding:10px 13px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#adb5bd;gap:8px;font-size:13px;text-align:center}
+.citem{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f1f3f6}
+.citem:last-child{border:none}
+.cinfo{flex:1;min-width:0}
+.cname{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cunit{font-size:11px;color:#adb5bd}
+.cctrl{display:flex;align-items:center;gap:5px}
+.qb{width:26px;height:26px;border:1.5px solid #e5e9f0;background:#f1f3f6;border-radius:5px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
+.qb:hover{background:#2979ff;border-color:#2979ff;color:#fff}
+.qn{font-size:13px;font-weight:800;min-width:22px;text-align:center}
+.ctot{font-size:13px;font-weight:800;color:#2979ff;min-width:52px;text-align:right}
+.rmbtn{background:none;border:none;color:#e02424;cursor:pointer;font-size:17px;line-height:1;padding:2px;margin-left:2px}
+#totals{padding:12px 15px;border-top:2px solid #e5e9f0;background:#f8f9fc;flex-shrink:0}
+#discrow{display:flex;align-items:center;gap:7px;padding-bottom:10px;margin-bottom:10px;border-bottom:1.5px solid #e5e9f0}
+#disclbl{font-size:12px;color:#6b7280;white-space:nowrap}
+#discval{width:64px;text-align:center;border:1.5px solid #e5e9f0;border-radius:6px;padding:5px;font-size:12px;outline:none}
+#discval:focus{border-color:#2979ff}
+#disctype{border:1.5px solid #e5e9f0;border-radius:6px;padding:5px 6px;font-size:12px;outline:none;cursor:pointer}
+.trow{display:flex;justify-content:space-between;font-size:12px;color:#6b7280;margin-bottom:5px}
+.trow.grand{font-size:18px;font-weight:900;color:#1a1a2e;margin-top:9px;padding-top:9px;border-top:2px solid #e5e9f0}
+.trow.grand .amt{color:#2979ff}
+#payarea{padding:12px 15px;border-top:1.5px solid #e5e9f0;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+#payrow{display:flex;gap:7px}
+.payb{flex:1;padding:8px 4px;border:1.5px solid #e5e9f0;border-radius:7px;background:#f1f3f6;color:#6b7280;font-size:11px;font-weight:700;cursor:pointer;text-align:center}
+.payb:hover,.payb.on{background:#2979ff;border-color:#2979ff;color:#fff}
+#chargebtn{width:100%;padding:14px;background:#057a55;border:none;border-radius:9px;color:#fff;font-size:15px;font-weight:900;cursor:pointer}
+#chargebtn:hover{background:#046644}
+#chargebtn:disabled{background:#9ca3af;cursor:not-allowed}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.mbox{background:#fff;border-radius:14px;padding:26px;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.2)}
+.mbox h2{font-size:17px;font-weight:800;margin-bottom:18px}
+.mf{margin-bottom:13px}
+.ml{font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.mi{width:100%;border:1.5px solid #e5e9f0;border-radius:7px;padding:9px 12px;font-size:13px;outline:none}
+.mi:focus{border-color:#2979ff}
+.mrow{display:flex;gap:11px}
+.mrow .mf{flex:1}
+.mact{display:flex;gap:10px;margin-top:18px}
+.mbtn{padding:10px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;border:none}
+.mbtn.sec{background:#f1f3f6;border:1.5px solid #e5e9f0;color:#1a1a2e;flex:1}
+.mbtn.pri{background:#2979ff;color:#fff;flex:2}
+.mbtn.grn{background:#057a55;color:#fff;flex:2}
+.receipt-box{font-family:'Courier New',monospace;font-size:12px;background:#f9f9f9;border:1px solid #e5e9f0;border-radius:7px;padding:16px;line-height:1.7;white-space:pre;overflow-x:auto;margin-bottom:14px}
+.pli{display:flex;align-items:center;gap:10px;background:#f8f9fc;border:1.5px solid #e5e9f0;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.pliinfo{flex:1;min-width:0}
+.pliname{font-size:13px;font-weight:700}
+.plimeta{font-size:11px;color:#6b7280}
+.iebtn{background:none;border:none;cursor:pointer;font-size:16px;padding:3px 5px}
+.rstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.rstat{background:#f8f9fc;border:1.5px solid #e5e9f0;border-radius:8px;padding:11px}
+.rlbl{font-size:11px;color:#6b7280;margin-bottom:3px}
+.rval{font-size:18px;font-weight:900}
+.rtbl{width:100%;border-collapse:collapse;font-size:12px}
+.rtbl th{background:#f5f6fa;padding:7px 9px;text-align:left;font-size:11px;color:#6b7280;text-transform:uppercase;border-bottom:1.5px solid #e5e9f0}
+.rtbl td{padding:7px 9px;border-bottom:1px solid #f5f6fa;color:#1a1a2e}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media print{body>*:not(#prnarea){display:none!important}#prnarea{display:block!important}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div>
+    <div id="hbrand">Digital <span>Bazaar</span> 24</div>
+    <div id="hclock"></div>
+  </div>
+  <div id="hright">
+    <button class="hbtn" id="btn-prods">⚙ Products</button>
+    <button class="hbtn" id="btn-rep">📊 Reports</button>
+    <button class="hbtn" id="btn-set">⚙ Settings</button>
+    <button class="hbtn" style="font-weight:900" id="btn-bak">💾 Backup</button>
+    <button class="hbtn" id="btn-rst">📂 Restore</button>
+    <button class="hbtn" style="background:rgba(99,91,255,.3);border-color:rgba(99,91,255,.6)" onclick="openURL('https://dashboard.stripe.com')">💳 Stripe</button>
+    <input type="file" id="rst-file" accept=".posbackup,.json" style="display:none">
+  </div>
+</div>
+
+<div id="wrap">
+  <div id="left">
+    <div id="toolbar">
+      <input id="srch" type="text" placeholder="🔍  Search products...">
+      <div id="cats"></div>
+    </div>
+    <div id="products"></div>
+  </div>
+
+  <div id="right">
+    <div id="cart-hdr">
+      <div id="ctitle">Sale <span id="cbadge">0</span></div>
+      <button id="clrbtn">✕ Clear</button>
+    </div>
+    <div id="custarea">
+      <input class="cinput" id="f-name" type="text" placeholder="👤 Customer name">
+      <input class="cinput" id="f-comp" type="text" placeholder="🏢 Company (optional)">
+      <input class="cinput" id="f-email" type="text" placeholder="✉ Email / reference">
+    </div>
+    <div id="cartbody"><div class="empty"><div style="font-size:36px">🛒</div><div>Tap a product to add it</div></div></div>
+    <div id="totals">
+      <div id="discrow">
+        <span id="disclbl">Discount</span>
+        <input id="discval" type="number" value="0" min="0">
+        <select id="disctype"><option value="pct">%</option><option value="fix">£</option></select>
+      </div>
+      <div class="trow"><span>Subtotal</span><span id="t-sub">£0.00</span></div>
+      <div class="trow"><span>Discount</span><span id="t-disc">−£0.00</span></div>
+      <div class="trow"><span>VAT</span><span id="t-vat">£0.00</span></div>
+      <div class="trow grand"><span>TOTAL</span><span class="amt" id="t-grand">£0.00</span></div>
+    </div>
+    <div id="payarea">
+      <div id="payrow">
+        <button class="payb on" id="pay-card" onclick="selectPay('card')">💳 Card</button>
+        <button class="payb" id="pay-cash" onclick="selectPay('cash')">💵 Cash</button>
+        <button class="payb" id="pay-invoice" onclick="selectPay('invoice')">📄 Invoice</button>
+        <button class="payb" id="pay-other" onclick="selectPay('other')">📱 Other</button>
+      </div>
+      <button id="stripe-quick-btn" onclick="openStripeNow()" style="width:100%;padding:11px;background:rgba(41,121,255,.15);border:1.5px solid #2979ff;color:#2979ff;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:6px;display:none">💳 Open Stripe Payment Link</button>
+      <button id="chargebtn" disabled>CHARGE £0.00</button>
+    </div>
+  </div>
+</div>
+
+<!-- STRIPE PAYMENT LINK -->
+<div class="modal-bg" id="m-stripe">
+  <div class="mbox" style="max-width:420px">
+    <h2>💳 Card Payment</h2>
+
+    <div style="background:#057a55;color:#fff;border-radius:10px;padding:14px;text-align:center;margin-bottom:16px">
+      <div style="font-size:13px;opacity:.85;margin-bottom:4px">Amount to charge</div>
+      <div id="stripe-amount-display" style="font-size:36px;font-weight:900">£0.00</div>
+    </div>
+
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#1a1a2e">Your Stripe Payment Link</div>
+      <input id="stripe-link" type="text" style="width:100%;border:1.5px solid #dde;border-radius:6px;padding:9px 12px;font-size:13px;outline:none;margin-bottom:6px" placeholder="https://buy.stripe.com/xxxxx">
+      <div style="font-size:11px;color:#999">Get from: dashboard.stripe.com → Payment Links → + New</div>
+    </div>
+
+    <!-- DIRECT CLICKABLE LINK - always visible once URL entered -->
+    <div id="stripe-link-display" style="display:none;margin-bottom:12px;padding:12px;background:#e8f4ff;border-radius:8px;border:1.5px solid #2979ff;text-align:center">
+      <div style="font-size:12px;color:#6b7280;margin-bottom:8px">👆 Click the link below to open payment page:</div>
+      <a id="stripe-anchor" href="" target="_blank" style="color:#2979ff;font-weight:800;font-size:14px;text-decoration:underline">Open Stripe Payment Page</a>
+    </div>
+
+    <button id="stripe-save-open-btn" onclick="saveAndShowStripeLink()" style="width:100%;padding:13px;background:#2979ff;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:8px">💳 Show Payment Link</button>
+    <button onclick="doMarkPaid()" style="width:100%;padding:11px;background:#057a55;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:8px">✅ Mark as Paid</button>
+    <button onclick="closeM('m-stripe')" style="width:100%;padding:10px;background:#f1f3f6;border:1.5px solid #e5e9f0;color:#333;border-radius:8px;font-size:13px;cursor:pointer">Cancel</button>
+  </div>
+</div>
+
+<!-- CHECKOUT -->
+<div class="modal-bg" id="m-checkout">
+  <div class="mbox"><h2>✓ Confirm Sale</h2><div id="ck-body"></div>
+    <div class="mact"><button class="mbtn sec" id="ck-cancel">Cancel</button><button class="mbtn grn" id="ck-ok">Complete Sale</button></div>
+  </div>
+</div>
+
+<!-- RECEIPT -->
+<div class="modal-bg" id="m-receipt">
+  <div class="mbox"><h2>🧾 Receipt</h2><div class="receipt-box" id="rc-body"></div>
+    <div class="mact"><button class="mbtn sec" id="rc-close">Close</button><button class="mbtn pri" id="rc-print">🖨 Print</button></div>
+  </div>
+</div>
+
+<!-- PRODUCTS MANAGER -->
+<div class="modal-bg" id="m-prods">
+  <div class="mbox" style="width:540px"><h2>⚙ Products</h2>
+    <button class="mbtn pri" id="prod-add-btn" style="width:100%;margin-bottom:12px">+ Add New Product</button>
+    <div id="prod-list" style="max-height:360px;overflow-y:auto"></div>
+    <div class="mact"><button class="mbtn sec" id="prods-close">Close</button></div>
+  </div>
+</div>
+
+<!-- EDIT PRODUCT -->
+<div class="modal-bg" id="m-edit">
+  <div class="mbox"><h2 id="edit-title">Add Product</h2><input type="hidden" id="e-id">
+    <div class="mrow"><div class="mf"><div class="ml">Name *</div><input class="mi" id="e-name" placeholder="Product name"></div><div class="mf"><div class="ml">Category</div><input class="mi" id="e-cat" placeholder="e.g. Electronics"></div></div>
+    <div class="mrow"><div class="mf"><div class="ml">Price £ *</div><input class="mi" id="e-price" type="number" step="0.01" min="0"></div><div class="mf"><div class="ml">Stock (blank=unlimited)</div><input class="mi" id="e-stock" type="number" min="0" placeholder="∞"></div></div>
+    <div class="mrow"><div class="mf"><div class="ml">SKU</div><input class="mi" id="e-sku"></div><div class="mf"><div class="ml">Emoji</div><input class="mi" id="e-emoji" placeholder="📦" maxlength="2"></div></div>
+    <div class="mf"><div class="ml">Notes (on receipt)</div><input class="mi" id="e-notes"></div>
+    <div class="mact"><button class="mbtn sec" id="edit-cancel">Cancel</button><button class="mbtn pri" id="edit-save">Save Product</button></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="modal-bg" id="m-settings">
+  <div class="mbox"><h2>⚙ Settings</h2>
+    <div class="sgrid">
+      <div class="mf"><div class="ml">Business Name</div><input class="mi" id="s-biz" value="Digital Bazaar 24"></div>
+      <div class="mf"><div class="ml">Tagline</div><input class="mi" id="s-tag"></div>
+      <div class="mf"><div class="ml">VAT Number</div><input class="mi" id="s-vatn"></div>
+      <div class="mf"><div class="ml">Phone</div><input class="mi" id="s-phone"></div>
+      <div class="mf"><div class="ml">Email</div><input class="mi" id="s-email" value="sales@digitalbazaar24.com"></div>
+      <div class="mf"><div class="ml">Website</div><input class="mi" id="s-web" value="digitalbazaar24.com"></div>
+    </div>
+    <div class="mf"><div class="ml">Address</div><input class="mi" id="s-addr"></div>
+    <div class="mf"><div class="ml">Receipt Footer</div><input class="mi" id="s-footer" value="Thank you for shopping with Digital Bazaar 24!"></div>
+    <div class="mf"><div class="ml">VAT Mode</div>
+      <select class="mi" id="s-vat">
+        <option value="inc">Prices include VAT (20%)</option>
+        <option value="exc">Add 20% VAT on top</option>
+        <option value="none">No VAT (0%)</option>
+      </select>
+    </div>
+    <div class="mf"><div class="ml">Stripe Payment Link</div>
+      <input class="mi" id="s-stripe" placeholder="https://buy.stripe.com/xxxxx">
+      <div style="font-size:11px;color:#6b7280;margin-top:4px">Get from dashboard.stripe.com → Payment Links → + New</div>
+    </div>
+    <div class="mact"><button class="mbtn sec" id="set-cancel">Cancel</button><button class="mbtn pri" id="set-save">Save Settings</button></div>
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e5e9f0">
+      <button class="mbtn sec" id="set-reset" style="width:100%;color:#e02424;border-color:#e02424">🗑 Reset All Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPORTS -->
+<div class="modal-bg" id="m-report">
+  <div class="mbox" style="width:580px"><h2>📊 Sales Report</h2>
+    <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:14px">
+      <div class="mf" style="flex:1;margin:0"><div class="ml">From</div><input class="mi" id="r-from" type="date"></div>
+      <div class="mf" style="flex:1;margin:0"><div class="ml">To</div><input class="mi" id="r-to" type="date"></div>
+      <button class="mbtn pri" id="r-run" style="flex:none;padding:9px 18px">Run</button>
+    </div>
+    <div id="r-out"></div>
+    <div class="mact"><button class="mbtn sec" id="r-close">Close</button><button class="mbtn pri" id="r-csv">⬇ Export CSV</button></div>
+  </div>
+</div>
+
+<div id="prnarea" style="display:none"></div>
+
+<script>
+// DATA
+var cfg = {};
+var prods = [];
+var sales = [];
+var cart = [];
+var payM = 'card';
+var actCat = 'All';
+var nid = 1;
+
+try { cfg = JSON.parse(localStorage.getItem('db24_cfg')||'{}'); } catch(e){}
+try { prods = JSON.parse(localStorage.getItem('db24_prods')||'null'); } catch(e){}
+try { sales = JSON.parse(localStorage.getItem('db24_sales')||'[]'); } catch(e){}
+
+if(!prods||!prods.length){
+  prods=[
+    {id:1,name:'Android TV Box X96 Mini',cat:'TV Boxes',price:34.99,stock:15,sku:'DB24-TV01',emoji:'📺',notes:''},
+    {id:2,name:'G11 Pro Retro Console',cat:'Gaming',price:49.99,stock:8,sku:'DB24-GM01',emoji:'🎮',notes:''},
+    {id:3,name:'Wireless Controller',cat:'Gaming',price:24.99,stock:20,sku:'DB24-GM02',emoji:'🕹️',notes:''},
+    {id:4,name:'Windows 11 Pro Key',cat:'Software',price:12.99,stock:999,sku:'DB24-SW01',emoji:'🔑',notes:'Lifetime licence'},
+    {id:5,name:'Microsoft Office 2021',cat:'Software',price:19.99,stock:999,sku:'DB24-SW02',emoji:'💼',notes:'5 devices'},
+    {id:6,name:'HDMI Cable 2m',cat:'Accessories',price:6.99,stock:50,sku:'DB24-AC01',emoji:'🔌',notes:''},
+    {id:7,name:'Fire TV Stick 4K',cat:'TV Boxes',price:44.99,stock:5,sku:'DB24-TV02',emoji:'🎬',notes:''},
+    {id:8,name:'PS5 Controller',cat:'Gaming',price:59.99,stock:3,sku:'DB24-GM03',emoji:'🎯',notes:''}
+  ];
+}
+prods.forEach(function(p){ if(p.id>=nid) nid=p.id+1; });
+
+function persist(){
+  localStorage.setItem('db24_cfg',JSON.stringify(cfg));
+  localStorage.setItem('db24_prods',JSON.stringify(prods));
+  localStorage.setItem('db24_sales',JSON.stringify(sales));
+}
+
+function el(id){ return document.getElementById(id); }
+function showM(id){ el(id).classList.add('show'); }
+function closeM(id){ el(id).classList.remove('show'); }
+
+// CLOCK
+function tick(){
+  var n=new Date();
+  el('hclock').textContent=n.toLocaleDateString('en-GB')+' '+n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+setInterval(tick,1000); tick();
+
+// BRAND
+function applyBrand(){
+  document.title='Digital Bazaar 24 — POS';
+}
+applyBrand();
+
+// CATEGORIES
+function renderCats(){
+  var bar=el('cats'); bar.innerHTML='';
+  var cats=['All'];
+  prods.forEach(function(p){ if(p.cat&&cats.indexOf(p.cat)<0) cats.push(p.cat); });
+  cats.forEach(function(c){
+    var b=document.createElement('button');
+    b.className='catbtn'+(c===actCat?' on':'');
+    b.textContent=c;
+    b.onclick=function(){ actCat=c; renderCats(); renderProds(); };
+    bar.appendChild(b);
+  });
+}
+
+// PRODUCTS
+function renderProds(){
+  var grid=el('products'); grid.innerHTML='';
+  var q=el('srch').value.toLowerCase();
+  var list=prods.filter(function(p){
+    return (actCat==='All'||p.cat===actCat)&&(!q||p.name.toLowerCase().indexOf(q)>=0||(p.sku||'').toLowerCase().indexOf(q)>=0);
+  });
+  if(!list.length){ grid.innerHTML='<div style="grid-column:1/-1;padding:50px;text-align:center;color:#adb5bd">No products found</div>'; return; }
+  list.forEach(function(p){
+    var oos=p.stock!==999&&p.stock<=0;
+    var low=p.stock!==999&&p.stock>0&&p.stock<=3;
+    var stxt=p.stock===999?'Unlimited':p.stock+' in stock';
+    var d=document.createElement('div');
+    d.className='pc'+(oos?' oos':'');
+    d.innerHTML='<div class="pc-emoji">'+(p.emoji||'📦')+'</div>'+
+      '<div class="pc-cat">'+(p.cat||'General')+'</div>'+
+      '<div class="pc-name">'+p.name+'</div>'+
+      (p.sku?'<div class="pc-sku">'+p.sku+'</div>':'')+
+      '<div class="pc-price">£'+p.price.toFixed(2)+'</div>'+
+      '<div class="pc-stock'+(oos?' out':low?' low':'')+'">'+stxt+'</div>';
+    if(!oos){ d.onclick=function(){ addItem(p.id); }; }
+    grid.appendChild(d);
+  });
+}
+
+// CART
+function findProd(id){ for(var i=0;i<prods.length;i++) if(prods[i].id===id) return prods[i]; return null; }
+function findCart(id){ for(var i=0;i<cart.length;i++) if(cart[i].id===id) return cart[i]; return null; }
+
+function addItem(id){
+  var p=findProd(id); if(!p) return;
+  var ex=findCart(id);
+  if(ex){ if(p.stock!==999&&ex.qty>=p.stock) return; ex.qty++; }
+  else{ cart.push({id:p.id,name:p.name,price:p.price,qty:1,emoji:p.emoji||'📦'}); }
+  renderCart(); calcTotals();
+}
+
+function removeItem(id){ cart=cart.filter(function(x){ return x.id!==id; }); renderCart(); calcTotals(); }
+
+function changeQty(id,d){
+  var it=findCart(id); if(!it) return;
+  it.qty+=d;
+  if(it.qty<=0){ removeItem(id); return; }
+  renderCart(); calcTotals();
+}
+
+function clearCart(){
+  cart=[];
+  ['f-name','f-comp','f-email'].forEach(function(id){ el(id).value=''; });
+  el('discval').value=0;
+  renderCart(); calcTotals();
+}
+
+function renderCart(){
+  var n=cart.reduce(function(s,x){ return s+x.qty; },0);
+  el('cbadge').textContent=n;
+  var c=el('cartbody'); c.innerHTML='';
+  if(!cart.length){ c.innerHTML='<div class="empty"><div style="font-size:36px">🛒</div><div>Tap a product to add it</div></div>'; return; }
+  cart.forEach(function(it){
+    var row=document.createElement('div'); row.className='citem';
+    var mid=it.id;
+    row.innerHTML='<div class="cinfo"><div class="cname">'+it.emoji+' '+it.name+'</div><div class="cunit">£'+it.price.toFixed(2)+' each</div></div>'+
+      '<div class="cctrl"><button class="qb" id="qm'+mid+'">−</button><span class="qn">'+it.qty+'</span><button class="qb" id="qp'+mid+'">+</button></div>'+
+      '<div class="ctot">£'+(it.price*it.qty).toFixed(2)+'</div>'+
+      '<button class="rmbtn" id="rm'+mid+'">✕</button>';
+    c.appendChild(row);
+    el('qm'+mid).onclick=function(){ changeQty(mid,-1); };
+    el('qp'+mid).onclick=function(){ changeQty(mid,1); };
+    el('rm'+mid).onclick=function(){ removeItem(mid); };
+  });
+}
+
+// TOTALS
+function getAmounts(){
+  var sub=cart.reduce(function(s,x){ return s+x.price*x.qty; },0);
+  var dv=parseFloat(el('discval').value)||0;
+  var dt=el('disctype').value;
+  var disc=dt==='pct'?sub*(dv/100):Math.min(dv,sub);
+  var after=sub-disc;
+  var vat=0,grand=after;
+  var vm=cfg.vatmode||'inc';
+  if(vm==='exc'){ vat=after*.2; grand=after*1.2; }
+  else if(vm==='inc'){ vat=after-(after/1.2); grand=after; }
+  else{ vat=0; grand=after; }
+  return {sub:sub,disc:disc,vat:vat,grand:grand};
+}
+
+function calcTotals(){
+  var a=getAmounts();
+  el('t-sub').textContent='£'+a.sub.toFixed(2);
+  el('t-disc').textContent='−£'+a.disc.toFixed(2);
+  el('t-vat').textContent='£'+a.vat.toFixed(2);
+  el('t-grand').textContent='£'+a.grand.toFixed(2);
+  el('chargebtn').textContent='CHARGE £'+a.grand.toFixed(2);
+  el('chargebtn').disabled=cart.length===0;
+}
+
+// STRIPE - Payment Link integration
+
+function saveAndShowStripeLink(){
+  var url = el('stripe-link').value.trim();
+  if(!url){
+    alert('Please paste your Stripe Payment Link first!\n\nGet from: dashboard.stripe.com → Payment Links → + New');
+    return;
+  }
+  cfg.stripeLink = url;
+  try{ localStorage.setItem('db24_cfg', JSON.stringify(cfg)); }catch(e){}
+  el('stripe-anchor').href = url;
+  el('stripe-link-display').style.display = 'block';
+  el('stripe-save-open-btn').style.display = 'none';
+}
+
+function doOpenStripe(){ saveAndShowStripeLink(); }
+function openStripeNow(){ openStripeModal(); }
+function quickStripe(){ openStripeModal(); }
+function refreshStripeQR(){ /* not needed */ }
+
+// Show stripe modal with amount
+function openStripeModal(){
+  var a = getAmounts();
+  if(a.grand <= 0){ alert('Add products to cart first!'); return; }
+  var amountEl = el('stripe-amount-display');
+  if(amountEl) amountEl.textContent = '£' + a.grand.toFixed(2);
+  // Load saved link
+  var saved = cfg.stripeLink || '';
+  var linkInput = el('stripe-link');
+  var anchor = el('stripe-anchor');
+  var display = el('stripe-link-display');
+  var saveBtn = el('stripe-save-open-btn');
+  if(saved && linkInput) linkInput.value = saved;
+  if(saved && anchor && display){
+    anchor.href = saved;
+    display.style.display = 'block';
+    if(saveBtn) saveBtn.style.display = 'none';
+  } else {
+    if(display) display.style.display = 'none';
+    if(saveBtn) saveBtn.style.display = 'block';
+  }
+  showM('m-stripe');
+}
+
+// PAY METHODS
+function selectPay(method){
+  payM = method;
+  ['card','cash','invoice','other'].forEach(function(m){
+    var btn = document.getElementById('pay-'+m);
+    if(btn) btn.className = 'payb' + (m===method?' on':'');
+  });
+  var stripeBtn = document.getElementById('stripe-quick-btn');
+  if(stripeBtn) stripeBtn.style.display = method==='card' ? 'block' : 'none';
+}
+
+// QUICK STRIPE - same as openStripeNow
+function quickStripe2(){ openStripeModal(); }
+
+// CHARGE BUTTON
+el('chargebtn').onclick=function(){
+  if(cart.length===0) return;
+  if(payM==='card'){
+    openStripeModal();
+  } else {
+    openCheckout();
+  }
+};
+
+// Helper to open any URL safely from local file
+function openURL(url){
+  var a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ document.body.removeChild(a); }, 100);
+}
+
+// STRIPE PAYMENT LINK MODAL
+function refreshStripeQR(){
+  var url=el('stripe-link').value.trim();
+  if(!url) return;
+  cfg.stripeLink=url;
+  try{ localStorage.setItem('db24_cfg',JSON.stringify(cfg)); }catch(e){}
+}
+
+el('stripe-link').oninput=refreshStripeQR;
+
+function doOpenStripe(){
+  var url=el('stripe-link').value.trim() || cfg.stripeLink || '';
+  if(!url){ alert('Paste your Stripe Payment Link first!'); return; }
+  cfg.stripeLink=url;
+  try{ localStorage.setItem('db24_cfg',JSON.stringify(cfg)); }catch(e){}
+  // Show the direct clickable link
+  var linkDiv = el('stripe-direct-link');
+  var linkA = el('stripe-href');
+  if(linkDiv && linkA){
+    linkA.href = url;
+    linkA.textContent = url;
+    linkDiv.style.display = 'block';
+  }
+  // Try to open it
+  var a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ document.body.removeChild(a); }, 100);
+}
+
+function doMarkPaid(){
+  if(!cart.length){ alert('Cart is empty!'); return; }
+  if(!confirm('Has the customer completed payment?\n\nOnly confirm after checking your Stripe dashboard.')) return;
+  closeM('m-stripe');
+  openCheckout();
+}
+
+// CHECKOUT
+function openCheckout(){
+  var a=getAmounts();
+  var rows=cart.map(function(i){ return '<tr><td>'+i.emoji+' '+i.name+'</td><td>'+i.qty+'</td><td>£'+(i.price*i.qty).toFixed(2)+'</td></tr>'; }).join('');
+  var vm=cfg.vatmode||'inc';
+  var vatLabel=vm==='none'?'No VAT':vm==='exc'?'VAT (20% excl)':'VAT (inc. 20%)';
+  el('ck-body').innerHTML='<table class="rtbl" style="margin-bottom:12px"><thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="trow"><span>Subtotal</span><span>£'+a.sub.toFixed(2)+'</span></div>'+
+    (a.disc>0?'<div class="trow"><span>Discount</span><span>−£'+a.disc.toFixed(2)+'</span></div>':'')+
+    '<div class="trow"><span>'+vatLabel+'</span><span>£'+a.vat.toFixed(2)+'</span></div>'+
+    '<div class="trow grand"><span>TOTAL DUE</span><span style="color:#057a55">£'+a.grand.toFixed(2)+'</span></div>'+
+    '<div style="margin-top:10px;padding:9px;background:#f5f6fa;border-radius:7px;font-size:13px;color:#6b7280">Payment: <strong style="color:#1a1a2e">'+payM.toUpperCase()+'</strong>'+(el('f-name').value?' | '+el('f-name').value:'')+'</div>';
+  showM('m-checkout');
+}
+
+el('ck-cancel').onclick=function(){ closeM('m-checkout'); };
+el('ck-ok').onclick=function(){
+  var a=getAmounts();
+  var sid='DB24-'+Date.now().toString().slice(-6);
+  var sale={id:sid,date:new Date().toISOString(),customer:el('f-name').value,company:el('f-comp').value,email:el('f-email').value,items:cart.slice(),sub:a.sub,disc:a.disc,vat:a.vat,grand:a.grand,pay:payM};
+  sales.push(sale);
+  cart.forEach(function(it){ var p=findProd(it.id); if(p&&p.stock!==999) p.stock=Math.max(0,p.stock-it.qty); });
+  persist(); renderProds(); renderCats();
+  closeM('m-checkout');
+  showReceipt(sale);
+  clearCart();
+};
+
+el('rc-close').onclick=function(){ closeM('m-receipt'); };
+el('rc-print').onclick=function(){
+  el('prnarea').style.display='block'; window.print();
+  setTimeout(function(){ el('prnarea').style.display='none'; },600);
+};
+
+// RECEIPT
+function showReceipt(sale){
+  var W=44; var ln=Array(W+1).join('─');
+  function ctr(s){ var p=Math.max(0,Math.floor((W-s.length)/2)); return Array(p+1).join(' ')+s; }
+  function rw(l,r){ return l+Array(Math.max(1,W-l.length-r.length)+1).join(' ')+r; }
+  var d=new Date(sale.date); var ds=d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  var vm=cfg.vatmode||'inc';
+  var vl=vm==='none'?'No VAT':vm==='exc'?'VAT (20% excl)':'VAT (inc. 20%)';
+  var items=sale.items.map(function(i){ var n=(i.emoji+' '+i.name).substring(0,25); return n+Array(Math.max(1,26-n.length)+1).join(' ')+('x'+i.qty).padStart(4)+('£'+(i.price*i.qty).toFixed(2)).padStart(9); }).join('\n');
+  var txt=[
+    ctr('Digital Bazaar 24'),ctr('sales@digitalbazaar24.com'),ctr('digitalbazaar24.com'),ln,
+    'Sale ID  : '+sale.id,'Date     : '+ds,
+    'Customer : '+(sale.customer||'Walk-in')+(sale.company?' | '+sale.company:''),
+    sale.email?'Email    : '+sale.email:'',
+    'Payment  : '+sale.pay.toUpperCase(),ln,
+    'ITEM                       QTY    TOTAL',ln,items,ln,
+    rw('Subtotal','£'+sale.sub.toFixed(2)),
+    sale.disc>0?rw('Discount','-£'+sale.disc.toFixed(2)):'',
+    rw(vl,'£'+sale.vat.toFixed(2)),ln,
+    rw('TOTAL','£'+sale.grand.toFixed(2)),ln,'',
+    ctr(cfg.footer||'Thank you for shopping with Digital Bazaar 24!')
+  ].filter(function(x){ return x!==null&&x!==undefined&&x!==''; }).join('\n');
+  el('rc-body').textContent=txt;
+  el('prnarea').innerHTML='<pre style="font-family:Courier New;font-size:12px;line-height:1.6;padding:20px;color:#000;background:#fff">'+txt+'</pre>';
+  showM('m-receipt');
+}
+
+// PRODUCT MANAGER
+el('btn-prods').onclick=function(){ renderProdList(); showM('m-prods'); };
+el('prods-close').onclick=function(){ closeM('m-prods'); };
+el('prod-add-btn').onclick=function(){
+  el('edit-title').textContent='Add Product'; el('e-id').value='';
+  ['e-name','e-cat','e-price','e-stock','e-sku','e-emoji','e-notes'].forEach(function(id){ el(id).value=''; });
+  closeM('m-prods'); showM('m-edit');
+};
+el('edit-cancel').onclick=function(){ closeM('m-edit'); renderProdList(); showM('m-prods'); };
+el('edit-save').onclick=function(){
+  var name=el('e-name').value.trim(); var price=parseFloat(el('e-price').value);
+  if(!name||isNaN(price)){ alert('Name and price required.'); return; }
+  var sv=el('e-stock').value.trim();
+  var data={name:name,cat:el('e-cat').value.trim()||'General',price:price,stock:sv===''?999:parseInt(sv)||0,sku:el('e-sku').value.trim(),emoji:el('e-emoji').value.trim()||'📦',notes:el('e-notes').value.trim()};
+  var eid=el('e-id').value;
+  if(eid){ var p=findProd(parseInt(eid)); if(p) Object.assign(p,data); }
+  else{ data.id=nid++; prods.push(data); }
+  persist(); closeM('m-edit'); renderProdList(); showM('m-prods'); renderProds(); renderCats();
+};
+
+function renderProdList(){
+  var c=el('prod-list'); c.innerHTML='';
+  if(!prods.length){ c.innerHTML='<div style="color:#adb5bd;text-align:center;padding:20px">No products yet.</div>'; return; }
+  prods.forEach(function(p){
+    var d=document.createElement('div'); d.className='pli';
+    var eid='pe'+p.id, did='pd'+p.id;
+    d.innerHTML='<span style="font-size:22px">'+(p.emoji||'📦')+'</span>'+
+      '<div class="pliinfo"><div class="pliname">'+p.name+'</div><div class="plimeta">£'+p.price.toFixed(2)+' · '+(p.cat||'—')+' · '+(p.sku||'—')+' · '+(p.stock===999?'∞':p.stock)+' stock</div></div>'+
+      '<button class="iebtn" id="'+eid+'">✏️</button><button class="iebtn" id="'+did+'" style="color:#e02424">🗑</button>';
+    c.appendChild(d);
+    el(eid).onclick=function(){
+      el('edit-title').textContent='Edit Product'; el('e-id').value=p.id;
+      el('e-name').value=p.name; el('e-cat').value=p.cat||''; el('e-price').value=p.price;
+      el('e-stock').value=p.stock===999?'':p.stock; el('e-sku').value=p.sku||'';
+      el('e-emoji').value=p.emoji||''; el('e-notes').value=p.notes||'';
+      closeM('m-prods'); showM('m-edit');
+    };
+    el(did).onclick=function(){
+      if(!confirm('Delete '+p.name+'?')) return;
+      prods=prods.filter(function(x){ return x.id!==p.id; });
+      persist(); renderProdList(); renderProds(); renderCats();
+    };
+  });
+}
+
+// SETTINGS
+el('btn-set').onclick=function(){
+  el('s-biz').value=cfg.biz||'Digital Bazaar 24';
+  el('s-tag').value=cfg.tag||'';
+  el('s-vatn').value=cfg.vatn||'';
+  el('s-phone').value=cfg.phone||'';
+  el('s-email').value=cfg.email||'sales@digitalbazaar24.com';
+  el('s-web').value=cfg.web||'digitalbazaar24.com';
+  el('s-addr').value=cfg.addr||'';
+  el('s-footer').value=cfg.footer||'Thank you for shopping with Digital Bazaar 24!';
+  el('s-vat').value=cfg.vatmode||'inc';
+  el('s-stripe').value=cfg.stripeLink||'';
+  showM('m-settings');
+};
+el('set-cancel').onclick=function(){ closeM('m-settings'); };
+el('set-save').onclick=function(){
+  cfg.biz=el('s-biz').value.trim(); cfg.tag=el('s-tag').value.trim();
+  cfg.vatn=el('s-vatn').value.trim(); cfg.phone=el('s-phone').value.trim();
+  cfg.email=el('s-email').value.trim(); cfg.web=el('s-web').value.trim();
+  cfg.addr=el('s-addr').value.trim();
+  cfg.footer=el('s-footer').value.trim()||'Thank you for shopping with Digital Bazaar 24!';
+  cfg.vatmode=el('s-vat').value;
+  cfg.stripeLink=el('s-stripe').value.trim();
+  persist(); closeM('m-settings'); calcTotals();
+  alert('✅ Settings saved!');
+};
+el('set-reset').onclick=function(){ if(confirm('Reset ALL data?')){ localStorage.clear(); location.reload(); } };
+
+// REPORTS
+el('btn-rep').onclick=function(){
+  var t=new Date().toISOString().slice(0,10);
+  el('r-from').value=t.slice(0,8)+'01'; el('r-to').value=t;
+  genReport(); showM('m-report');
+};
+el('r-close').onclick=function(){ closeM('m-report'); };
+el('r-run').onclick=genReport;
+function genReport(){
+  var from=el('r-from').value, to=el('r-to').value;
+  var list=sales.filter(function(s){ return(!from||s.date>=from)&&(!to||s.date<=to+'T23:59:59'); });
+  var out=el('r-out');
+  if(!list.length){ out.innerHTML='<div style="color:#adb5bd;text-align:center;padding:20px">No sales in this period</div>'; return; }
+  var rev=0,vat=0,itms=0;
+  list.forEach(function(s){ rev+=s.grand; vat+=s.vat; itms+=s.items.reduce(function(a,b){ return a+b.qty; },0); });
+  var rows=list.map(function(s){ var d=new Date(s.date); return '<tr><td style="color:#adb5bd;font-size:11px">'+s.id+'</td><td>'+d.toLocaleDateString('en-GB')+'</td><td>'+(s.customer||'Walk-in')+'</td><td>'+s.pay+'</td><td style="font-weight:700;color:#057a55">£'+s.grand.toFixed(2)+'</td></tr>'; }).join('');
+  out.innerHTML='<div class="rstats">'+
+    '<div class="rstat"><div class="rlbl">Revenue</div><div class="rval" style="color:#2979ff">£'+rev.toFixed(2)+'</div></div>'+
+    '<div class="rstat"><div class="rlbl">VAT</div><div class="rval" style="color:#e02424">£'+vat.toFixed(2)+'</div></div>'+
+    '<div class="rstat"><div class="rlbl">Items Sold</div><div class="rval">'+itms+'</div></div></div>'+
+    '<div style="max-height:260px;overflow-y:auto"><table class="rtbl"><thead><tr><th>ID</th><th>Date</th><th>Customer</th><th>Method</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+el('r-csv').onclick=function(){
+  var from=el('r-from').value, to=el('r-to').value;
+  var list=sales.filter(function(s){ return(!from||s.date>=from)&&(!to||s.date<=to+'T23:59:59'); });
+  if(!list.length){ alert('No data.'); return; }
+  var rows=[['ID','Date','Customer','Company','Email','Method','Subtotal','Discount','VAT','Total']];
+  list.forEach(function(s){ rows.push([s.id,s.date,s.customer||'',s.company||'',s.email||'',s.pay,s.sub.toFixed(2),s.disc.toFixed(2),s.vat.toFixed(2),s.grand.toFixed(2)]); });
+  var csv=rows.map(function(r){ return r.map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='DB24-Sales-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+};
+
+// BACKUP/RESTORE
+el('btn-bak').onclick=function(){
+  var a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({v:5,cfg:cfg,prods:prods,sales:sales}));
+  a.download='DB24-POS-'+new Date().toISOString().slice(0,10)+'.posbackup'; a.click();
+  setTimeout(function(){ alert('✅ Backup saved!'); },300);
+};
+el('btn-rst').onclick=function(){ el('rst-file').click(); };
+el('rst-file').onchange=function(e){
+  var f=e.target.files[0]; if(!f) return;
+  if(!confirm('Replace all data with this backup?')) return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var d=JSON.parse(ev.target.result);
+      localStorage.setItem('db24_cfg',JSON.stringify(d.cfg||{}));
+      localStorage.setItem('db24_prods',JSON.stringify(d.prods||[]));
+      localStorage.setItem('db24_sales',JSON.stringify(d.sales||[]));
+      alert('✅ Restored! Reloading...'); location.reload();
+    }catch(err){ alert('❌ Invalid file.'); }
+  };
+  r.readAsText(f); e.target.value='';
+};
+
+// CLOSE MODALS ON BACKDROP
+document.querySelectorAll('.modal-bg').forEach(function(m){
+  m.onclick=function(e){ if(e.target===m) m.classList.remove('show'); };
+});
+
+// SEARCH
+el('srch').oninput=renderProds;
+el('discval').oninput=calcTotals;
+el('disctype').onchange=calcTotals;
+el('clrbtn').onclick=clearCart;
+
+// INIT
+renderProds();
+renderCats();
+calcTotals();
+</script>
+</body>
+</html>
+<!-- DB24 POS v1782934473 -->
